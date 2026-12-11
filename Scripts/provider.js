@@ -7,8 +7,11 @@ class IssueProvider {
         this.parser = new IssueParser("ruff");
     }
 
-    getProcessOptions(fixable = null, select = null) {
-        const defaultOptions = ["--output-format", "github", "--quiet", "-"];
+    getProcessOptions(filename, fixable = null, select = null) {
+        // Only set --stdin-filename if filename is not null
+        const filenameOpts = filename != null ? ["--stdin-filename", filename] : []
+        const defaultOptions = ["--output-format", "github", "--quiet", ...filenameOpts, "-"]
+
         const commandArguments = this.config.commandArguments();
         const extraOptions = utils.normalizeOptions(commandArguments);
 
@@ -21,7 +24,7 @@ class IssueProvider {
         return Array.from(new Set([...extraOptions, ...fixOptions, ...defaultOptions]));
     }
 
-    getProcess(fixable = null, select = null) {
+    getProcess(filename, fixable = null, select = null) {
         const executablePath = nova.path.expanduser(this.config.executablePath());
 
         if (!nova.fs.stat(executablePath)) {
@@ -29,7 +32,7 @@ class IssueProvider {
             return;
         }
 
-        const options = this.getProcessOptions(fixable, select);
+        const options = this.getProcessOptions(filename, fixable, select);
 
         return new Process(
             executablePath,
@@ -61,11 +64,8 @@ class IssueProvider {
 
         const textRange = new Range(0, editor.document.length);
         const content = editor.document.getTextInRange(textRange);
-        const filePath = (editor.document.path)
-            ? nova.workspace.relativizePath(editor.document.path)
-            : editor.document.uri;
-
-        const process = this.getProcess();
+        const filePath = utils.getFilename(editor);
+        const process = this.getProcess(filePath);
 
         if (!process) {
             if (reject) reject("no process");
@@ -117,11 +117,8 @@ class IssueProvider {
 
         const textRange = new Range(0, editor.document.length);
         const content = editor.document.getTextInRange(textRange);
-        const filePath = (editor.document.path)
-            ? nova.workspace.relativizePath(editor.document.path)
-            : editor.document.uri;
-
-        const process = this.getProcess(fixable, select);
+        const filePath = utils.getFilename(editor);
+        const process = this.getProcess(filePath, fixable, select);
 
         if (!process) {
             return;
@@ -143,7 +140,7 @@ class IssueProvider {
                     console.log("Nothing to fix");
                 }
             });
-            
+
             if (resolve) resolve(result);
         });
 
