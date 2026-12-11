@@ -6,12 +6,16 @@ class Formatter {
     }
 
     getProcessOptions(filename = null) {
-        const defaultOptions = (filename)
-            ? (filename !== ".")
-                ? ["--quiet", "--stdin-filename", filename, "-"]
-                : ["--quiet", filename]
-            : ["--quiet", "-"];
+        // Only set --stdin-filename if filename is not ".".
+        // Use - or . based on the value of the file name.
+        let filenameOpts = ["--stdin-filename", filename, "-"];
+        if (filename === null) {
+            filenameOpts = ["-"];
+        } else if (filename === ".") {
+            filenameOpts = ["."];
+        }
 
+        const defaultOptions = ["--quiet", ...filenameOpts];
         const commandArguments = this.config.commandFormatArguments();
         const extraOptions = utils.normalizeOptions(commandArguments);
 
@@ -48,9 +52,8 @@ class Formatter {
             return;
         }
 
-        let process = this.getProcess(
-            editor.document.path ? nova.path.basename(editor.document.path) : null
-        );
+        const filePath = utils.getFilename(editor);
+        let process = this.getProcess(filePath);
 
         if (!process) {
             if (reject) reject("no process");
@@ -59,7 +62,6 @@ class Formatter {
 
         const textRange = new Range(0, editor.document.length);
         const content = editor.document.getTextInRange(textRange);
-        const filePath = nova.workspace.relativizePath(editor.document.path);
 
         let outBuffer = [];
         let errBuffer = [];

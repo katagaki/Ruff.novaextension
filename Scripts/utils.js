@@ -1,3 +1,9 @@
+function getFilename(editor) {
+    return (editor.document.path)
+        ? nova.workspace.relativizePath(editor.document.path)
+        : null;
+}
+
 function normalizeOptions(args) {
     const options = (args)
         ? args
@@ -10,4 +16,5 @@ function normalizeOptions(args) {
     return options;
 }
 
+module.exports.getFilename = getFilename;
 module.exports.normalizeOptions = normalizeOptions;
